@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI工具箱｜账号切换·额度管理·API检测·Token计算</title>
+<meta name="description" content="全中文 AI 工具箱：Antigravity 反重力 / Cursor 等 AI 账号档案与额度冷却管理、API 连通性检测、Token 估算与成本计算、常用 AI 工具导航。数据只存浏览器本地。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23059669'/%3E%3Ctext x='50' y='68' font-size='46' text-anchor='middle' fill='white' font-family='sans-serif'%3EAI%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>🧰 AI 工具箱</h1>
+  <span class="tagline">账号切换 · 额度管理 · API 检测 · Token 计算</span>
+</header>
+
+<div class="boundary">
+  ℹ️ 先说清边界：网页<b>不能</b>直接改你电脑上 Antigravity / Cursor 等软件的登录态，本工具不提取 token、不绕额度、不保存密码。
+  它帮你把多个账号的<b>额度重置时间、套餐到期</b>管起来：哪个账号冷却好了、该切哪个，一眼看清，再一键打开官方页面自己登录切换。
+</div>
+
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="accounts" class="active">👤 账号档案</button>
+  <button type="button" data-tab="api">🔌 API 检测</button>
+  <button type="button" data-tab="token">🧮 Token 计算</button>
+  <button type="button" data-tab="nav">🧭 工具导航</button>
+</nav>
+
+<main class="wrap">
+  <!-- 账号档案 -->
+  <section class="panel" id="panel-accounts">
+    <div class="row">
+      <input id="search" type="search" placeholder="搜索账号 / 平台 / 备注…" aria-label="搜索账号">
+      <button type="button" id="btnAdd" class="btn primary">＋ 添加账号</button>
+    </div>
+    <p class="desc">按「可用优先」排序：额度已重置的排前面，冷却中的显示倒计时。示例账号可删。</p>
+    <div id="profileList" class="profile-list"></div>
+    <p id="emptyTip" class="empty hidden">还没有账号档案，点「＋ 添加账号」开始记录。</p>
+  </section>
+
+  <!-- API 检测 -->
+  <section class="panel hidden" id="panel-api">
+    <h2>API 连通性检测</h2>
+    <p class="desc">填 OpenAI 兼容接口地址和你自己的 Key，请求 <code>/models</code> 验证能不能通、有哪些模型、延迟多少。</p>
+    <label>接口地址
+      <input id="apiBase" type="url" placeholder="https://api.deepseek.com/v1">
+    </label>
+    <div class="row wrap-row">
+      <button type="button" class="btn small preset" data-url="https://api.deepseek.com/v1">DeepSeek</button>
+      <button type="button" class="btn small preset" data-url="https://api.moonshot.cn/v1">Kimi</button>
+      <button type="button" class="btn small preset" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1">通义千问</button>
+      <button type="button" class="btn small preset" data-url="https://open.bigmodel.cn/api/paas/v4">智谱</button>
+      <button type="button" class="btn small preset" data-url="https://api.openai.com/v1">OpenAI</button>
+    </div>
+    <label>API Key
+      <input id="apiKey" type="password" placeholder="粘贴你自己的 Key" autocomplete="off">
+    </label>
+    <label class="check"><input id="apiRemember" type="checkbox"> 把 Key 保存在本浏览器（不勾则只用这一次，关页面即忘）</label>
+    <div class="row">
+      <button type="button" id="btnCheck" class="btn primary">开始检测</button>
+      <button type="button" id="btnClearKey" class="btn danger">清除已保存的 Key</button>
+    </div>
+    <p class="warn">🔒 Key 只从你的浏览器直接发给所填服务商，本站没有服务器、不会上传。部分服务商不允许浏览器直连（跨域限制），检测会如实报错。</p>
+    <div id="apiResult" class="result"></div>
+  </section>
+
+  <!-- Token 计算 -->
+  <section class="panel hidden" id="panel-token">
+    <h2>Token 估算与成本计算</h2>
+    <p class="desc">粘贴文本估算 token 数（中文约 0.6 token/字、英文约 0.3 token/字符，仅估算，与各模型实际分词会有出入）。</p>
+    <label>输入文本（提示词）
+      <textarea id="tokInput" rows="5" placeholder="把要发给 AI 的文本粘贴到这里…"></textarea>
+    </label>
+    <label>输出文本（回复，可留空或填预计字数对应的文本）
+      <textarea id="tokOutput" rows="3" placeholder="AI 回复文本…"></textarea>
+    </label>
+    <div class="grid2">
+      <label>模型价格预设
+        <select id="pricePreset"></select>
+      </label>
+      <label>调用次数
+        <input id="tokTimes" type="number" min="1" value="1">
+      </label>
+      <label>输入价（元/百万 token）
+        <input id="priceIn" type="number" min="0" step="0.01">
+      </label>
+      <label>输出价（元/百万 token）
+        <input id="priceOut" type="number" min="0" step="0.01">
+      </label>
+    </div>
+    <p class="warn">价格预设仅供参考，请以各服务商官方最新定价为准，可直接改上面的数字。</p>
+    <div id="tokResult" class="result"></div>
+  </section>
+
+  <!-- 导航 -->
+  <section class="panel hidden" id="panel-nav">
+    <h2>常用 AI 工具入口</h2>
+    <p class="desc">均为官方地址，新窗口打开。</p>
+    <div id="navList"></div>
+  </section>
+</main>
+
+<div id="editMask" class="mask hidden">
+  <div class="dialog" role="dialog" aria-label="编辑账号档案">
+    <h2 id="editTitle">添加账号</h2>
+    <label>平台
+      <select id="fPlatform"></select>
+    </label>
+    <label>账号备注（邮箱或昵称，不要填密码）
+      <input id="fAccount" type="text" placeholder="zhangsan@example.com">
+    </label>
+    <label>套餐
+      <input id="fPlan" type="text" placeholder="如：免费版 / Pro / Team">
+    </label>
+    <label>额度重置时间（冷却结束时间）
+      <input id="fReset" type="datetime-local">
+    </label>
+    <div class="row wrap-row">
+      <span class="hint">快捷设为：</span>
+      <button type="button" class="btn small quick-reset" data-hours="5">5 小时后</button>
+      <button type="button" class="btn small quick-reset" data-hours="24">明天此时</button>
+      <button type="button" class="btn small quick-reset" data-hours="168">7 天后</button>
+      <button type="button" class="btn small" id="btnClearReset">清除</button>
+    </div>
+    <label>套餐到期时间（可选）
+      <input id="fExpires" type="date">
+    </label>
+    <label>备注
+      <textarea id="fNote" rows="2" placeholder="如：主力号 / 备用号（不要写密码）"></textarea>
+    </label>
+    <p id="editError" class="error"></p>
+    <div class="dialog-btns">
+      <span class="spacer"></span>
+      <button type="button" id="btnCancelEdit" class="btn">取消</button>
+      <button type="button" id="btnSaveEdit" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<p class="toast hidden" id="toast"></p>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
